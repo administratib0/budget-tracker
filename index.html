@@ -82,6 +82,8 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 .sec-h{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{color:var(--mut);text-align:center;padding:18px 0}
+.red{color:var(--red)}
+.tap{cursor:pointer}
 </style>
 </head>
 <body>
@@ -97,8 +99,8 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 <div class="lbl">Balance ko</div>
 <div class="big" id="bal">₱0</div>
 <div class="stats">
-<div><small>Hindi pa bayad (buwan)</small><b id="unpaid">₱0</b></div>
-<div><small>Available</small><b id="avail">₱0</b></div>
+<div class="tap" data-list="over"><small>Overdue</small><b id="over">₱0</b></div>
+<div class="tap" data-list="up"><small>Paparating</small><b id="up">₱0</b></div>
 </div>
 <div class="rate" id="rateTxt"></div>
 </section>
@@ -216,11 +218,13 @@ db.debts.forEach(x=>x.payments.forEach(p=>{if(p.date===ds)bal-=p.amount}));
 }
 return bal;
 }
-function unpaidMonth(){
-const now=new Date(),y=now.getFullYear(),m=now.getMonth();
-let sum=0;
-db.bills.forEach(b=>billDates(b,y,m).forEach(ds=>{if(db.paid[b.id+"|"+ds]===undefined)sum+=b.amount}));
-return sum;
+function unpaidItems(){
+const now=new Date(),y=now.getFullYear(),m=now.getMonth(),t=today(),out=[];
+db.bills.forEach(bl=>billDates(bl,y,m).forEach(ds=>{
+const k=bl.id+"|"+ds;
+if(db.paid[k]===undefined)out.push({b:bl,ds,k,amount:bl.amount,over:ds<t});
+}));
+return out.sort((a,c)=>a.ds.localeCompare(c.ds));
 }
 function left(x){return x.total-x.payments.reduce((a,p)=>a+p.amount,0)}
 function schedTxt(b){
@@ -230,11 +234,20 @@ return b.date;
 }
 
 function renderTop(){
-const b=balance(),u=unpaidMonth();
+const b=balance(),items=unpaidItems();
+const sum=l=>l.reduce((a,x)=>a+x.amount,0);
+const overSum=sum(items.filter(x=>x.over)),upSum=sum(items.filter(x=>!x.over));
 $("bal").textContent=peso(b);
-$("unpaid").textContent=peso(u);
-$("avail").textContent=peso(b-u);
+$("bal").classList.toggle("red",b<0);
+$("over").textContent=peso(overSum);
+$("over").classList.toggle("red",overSum>0);
+$("up").textContent=peso(upSum);
 $("rateTxt").textContent="$1 = ₱"+db.settings.rate.toFixed(2)+(db.settings.autoRate?" · auto":" · manual");
+}
+function itemsSheet(kind){
+const list=unpaidItems().filter(x=>x.over===(kind==="over"));
+const body=list.length?list.map(x=>`<div class="row"><div class="grow"><div>${esc(x.b.name)}</div><small>${x.ds}</small></div><b>${peso(x.amount)}</b></div>`).join(""):'<div class="empty">Wala.</div>';
+sheet(kind==="over"?"Overdue":"Paparating",body,null);
 }
 
 let view=new Date();
@@ -496,6 +509,7 @@ renderAll();
 }
 });
 
+document.querySelectorAll(".tap").forEach(el=>el.onclick=()=>itemsSheet(el.dataset.list));
 if(!db.settings.baseDate){db.settings.baseDate=today();save()}
 renderAll();
 refreshRate();
