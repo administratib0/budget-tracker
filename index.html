@@ -43,6 +43,7 @@ main{flex:1;overflow-y:auto;padding:12px 16px calc(40px + env(safe-area-inset-bo
 .dot.bad{background:var(--red)}
 .dot.soon{background:var(--yel)}
 .dot.todo{background:var(--mut)}
+.dot.note{background:var(--acc)}
 .inc{position:absolute;top:3px;right:5px;font-style:normal;color:var(--grn);font-size:11px;font-weight:700}
 .dayhead{margin:16px 0 8px;font-weight:600}
 .card{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
@@ -158,7 +159,8 @@ bills:[
 {id:"b7",name:"Card bank",type:"weekly",day:5,amount:500,editable:true}
 ],
 paid:{},
-debts:[]
+debts:[],
+notes:[]
 };
 
 const $=id=>document.getElementById(id);
@@ -215,6 +217,7 @@ const ds=fmtD(d);
 bal+=incomeOn(d);
 billsOn(ds).forEach(b=>{const k=b.id+"|"+ds;if(db.paid[k]!==undefined)bal-=db.paid[k]});
 db.debts.forEach(x=>x.payments.forEach(p=>{if(p.date===ds)bal-=p.amount}));
+db.notes.forEach(n=>{if(n.date===ds&&n.amount)bal+=n.kind==="add"?n.amount:-n.amount});
 }
 return bal;
 }
@@ -268,6 +271,7 @@ const p=db.paid[b.id+"|"+ds]!==undefined;
 const cls=p?"ok":(ds<t?"bad":(daysBetween(t,ds)<=3?"soon":"todo"));
 dots+=`<i class="dot ${cls}"></i>`;
 });
+db.notes.forEach(n=>{if(n.date===ds)dots+=`<i class="dot note"></i>`});
 const hasInc=incomeOn(dt)>0;
 h+=`<button class="day${ds===t?" today":""}${ds===selected?" sel":""}" data-d="${ds}"><span>${d}</span><div class="dots">${dots}</div>${hasInc?'<em class="inc">+</em>':""}</button>`;
 }
@@ -285,7 +289,14 @@ list.forEach(b=>{
 const k=b.id+"|"+ds,p=db.paid[k]!==undefined;
 h+=`<div class="row"><label class="chk"><input type="checkbox" data-k="${k}" data-b="${b.id}" ${p?"checked":""}><span></span></label><div class="grow"><div>${esc(b.name)}</div><small>${p?"Bayad: "+peso(db.paid[k]):(b.editable?"Editable amount":"Fixed")}</small></div><b>${peso(p?db.paid[k]:b.amount)}</b></div>`;
 });
-if(!list.length&&!inc)h+=`<div class="empty">Walang schedule ngayong araw.</div>`;
+const nts=db.notes.filter(n=>n.date===ds);
+const KL={pay:"For payment",add:"For add",memo:"Note"};
+nts.forEach(n=>{
+const clr=n.kind==="add"?"var(--grn)":"var(--red)";
+h+=`<div class="row"><div class="grow"><div>${esc(n.text)}</div><small>${KL[n.kind]}</small></div>${n.amount?`<b style="color:${clr}">${n.kind==="add"?"+":"-"}${peso(n.amount)}</b>`:""}<button class="ghost" data-rn="${n.id}">✕</button></div>`;
+});
+if(!list.length&&!inc&&!nts.length)h+=`<div class="empty">Walang schedule ngayong araw.</div>`;
+h+=`<button class="btn sec" data-addday="${ds}" style="margin-top:8px">+ Idagdag sa araw na ito</button>`;
 $("dayList").innerHTML=h;
 }
 
@@ -342,6 +353,37 @@ $("f_when").innerHTML=t==="monthly"?`<label>Araw ng buwan<select id="f_day">${ra
 };
 $("f_type").onchange=sw;
 sw();
+}
+
+function addDaySheet(ds){
+sheet("Idagdag: "+ds,`
+<button class="btn sec" id="ad_bill">+ Bagong bill</button>
+<button class="btn sec" id="ad_note">+ Note / for payment / for add</button>`,null);
+$("ad_bill").onclick=()=>dayBillForm(ds);
+$("ad_note").onclick=()=>dayNoteForm(ds);
+}
+function dayBillForm(ds){
+sheet("Bill: "+ds,`
+<label>Pangalan<input id="f_name"></label>
+<label>Halaga<input id="f_amt" type="number" step="0.01" inputmode="decimal"></label>
+<label class="inl"><input type="checkbox" id="f_edit"> Editable ang amount</label>`,()=>{
+const name=$("f_name").value.trim(),amount=Number($("f_amt").value);
+if(!name||!amount)return false;
+db.bills.push({id:"b"+Date.now(),name,type:"once",date:ds,amount,editable:$("f_edit").checked});
+save();
+});
+}
+function dayNoteForm(ds){
+sheet("Note: "+ds,`
+<label>Text<input id="f_text" placeholder="halimbawa: For payment kay Mama"></label>
+<label>Uri<select id="f_kind"><option value="pay">For payment (bawas sa balance)</option><option value="add">For add (dagdag sa balance)</option><option value="memo">Note lang</option></select></label>
+<label>Halaga (optional)<input id="f_amt" type="number" step="0.01" inputmode="decimal"></label>`,()=>{
+const text=$("f_text").value.trim();
+if(!text)return false;
+const kind=$("f_kind").value,amount=kind==="memo"?0:Number($("f_amt").value)||0;
+db.notes.push({id:"n"+Date.now(),date:ds,text,kind,amount});
+save();
+});
 }
 
 function billsSheet(){
@@ -478,11 +520,13 @@ renderAll();
 });
 
 document.addEventListener("click",e=>{
-const t=e.target.closest("[data-d],[data-pay],[data-del],[data-dp],[data-rb]");
+const t=e.target.closest("[data-d],[data-pay],[data-del],[data-dp],[data-rb],[data-rn],[data-addday]");
 if(!t)return;
 const ds=t.dataset;
 if(ds.d){selected=ds.d;renderCal();return}
 if(ds.pay){payForm(ds.pay);return}
+if(ds.addday){addDaySheet(ds.addday);return}
+if(ds.rn){db.notes=db.notes.filter(n=>n.id!==ds.rn);save();renderAll();return}
 if(ds.del){
 if(confirm("Burahin ang utang na ito?")){
 db.debts=db.debts.filter(x=>x.id!==ds.del);
