@@ -23,6 +23,7 @@ h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.02em}
 .sum .big{font-size:22px;font-weight:700;margin:6px 0 3px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .sum small{color:var(--mut);font-size:12px}
 .red{color:var(--red)!important}
+.grn{color:var(--grn)!important}
 nav{display:flex;margin:0 16px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
 nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px;border-radius:11px;font-weight:600;font-size:14px}
 nav button.on{background:var(--card2);color:var(--txt)}
@@ -67,10 +68,16 @@ small,.sm{font-size:12px;color:var(--mut)}
 .empty{color:var(--mut);text-align:center;padding:18px 0;font-size:13px}
 .bar{height:6px;background:var(--card2);border-radius:8px;overflow:hidden;margin:10px 0 8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--grn))}
-details{margin-top:2px}
-details summary{color:var(--mut);font-size:12px;margin:6px 0;cursor:pointer}
 .donehd{margin:20px 2px 8px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
 .debtsum{display:flex;justify-content:space-between;align-items:center;padding:14px}
+.dhead{width:100%;background:none;border:0;color:var(--txt);font:inherit;display:flex;align-items:center;gap:12px;padding:14px 0;text-align:left;cursor:pointer}
+.dhead b{font-variant-numeric:tabular-nums}
+.chev{color:var(--mut);font-size:12px;width:12px;text-align:center}
+.dbody{border-top:1px solid var(--line);padding-bottom:8px}
+.entry{border-bottom:1px solid var(--line);padding-bottom:4px}
+.entry:last-child{border-bottom:0}
+.pays{padding:0 0 4px 4px}
+.pays .row{padding:6px 0;border:0}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .modal.on{display:flex}
 .sheet{background:var(--card);width:100%;max-width:520px;max-height:88vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line)}
@@ -167,7 +174,7 @@ amounts:{},
 debts:[],
 notes:[],
 oldOverdue:[],
-ui:{upOpen:true}
+ui:{upOpen:true,dOpen:{}}
 };
 
 const $=id=>document.getElementById(id);
@@ -178,15 +185,24 @@ const today=()=>fmtD(new Date());
 const lastDay=(y,m)=>new Date(y,m+1,0).getDate();
 const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
 const peso=n=>"₱"+Number(n).toLocaleString("en-PH",{minimumFractionDigits:0,maximumFractionDigits:2});
+const fmtNum=n=>Number(n).toLocaleString("en-PH",{maximumFractionDigits:2});
+const num=el=>Number(String(el.value).replace(/,/g,""))||0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const longDate=ds=>parseD(ds).toLocaleString("en",{weekday:"long",month:"short",day:"numeric"});
 const shortDate=ds=>parseD(ds).toLocaleString("en",{month:"short",day:"numeric",year:"numeric"});
 const sum=l=>l.reduce((a,x)=>a+x.amount,0);
+const cleanMoney=el=>{
+const v=el.value.replace(/[^0-9.]/g,"");
+const parts=v.split(".");
+let i=parts[0].replace(/^0+(?=\d)/,"");
+i=i.replace(/\B(?=(\d{3})+(?!\d))/g,",");
+el.value=parts.length>1?i+"."+parts[1].slice(0,2):i;
+};
 
 function load(){
 try{
 const s=JSON.parse(localStorage.getItem(KEY));
-if(s)return Object.assign(structuredClone(DEF),s,{ui:Object.assign({upOpen:true},s.ui||{})});
+if(s)return Object.assign(structuredClone(DEF),s,{ui:Object.assign({upOpen:true,dOpen:{}},s.ui||{})});
 }catch(e){}
 return structuredClone(DEF);
 }
@@ -224,6 +240,14 @@ function schedTxt(b){
 if(b.type==="monthly")return"Every "+b.day+"th";
 if(b.type==="weekly")return"Every "+WD[b.day];
 return shortDate(b.date);
+}
+function debtGroups(){
+const g={};
+db.debts.forEach(d=>{
+const k=d.name.trim().toLowerCase();
+(g[k]=g[k]||{key:k,name:d.name.trim(),entries:[]}).entries.push(d);
+});
+return Object.values(g);
 }
 
 function renderSummary(){
@@ -288,22 +312,35 @@ h+=`<div style="padding:10px 0"><button class="btn sec" data-addday="${ds}">+ Ad
 $("dayList").innerHTML=h;
 }
 
-function debtCard(x){
-const paid=x.total-left(x),pct=Math.min(100,Math.round(paid/x.total*100))||0;
-const pays=x.payments.map(p=>`<div class="row sm"><span class="grow">${p.date}</span><span>${peso(p.amount)}</span><button class="ghost" data-dp="${x.id}|${p.id}">✕</button></div>`).join("")||'<div class="sm">No payments yet</div>';
+function debtGroupCard(gr){
+const tot=gr.entries.reduce((a,x)=>a+x.total,0);
+const lf=gr.entries.reduce((a,x)=>a+Math.max(0,left(x)),0);
+const dues=gr.entries.map(x=>x.due).filter(Boolean).sort();
+const open=!!db.ui.dOpen[gr.key];
+const entries=gr.entries.map(x=>{
+const paid=x.total-left(x),l=Math.max(0,left(x));
+const pays=x.payments.map(p=>`<div class="row sm"><span class="grow">${shortDate(p.date)}</span><span>${peso(p.amount)}</span><button class="ghost" data-dp="${x.id}|${p.id}">✕</button></div>`).join("");
+return `<div class="entry">
+<div class="row" style="padding:10px 0 6px"><div class="grow"><div class="name">${esc(x.what||"No description")}</div><small>${x.due?"Due "+shortDate(x.due):"No due date"} · ${peso(paid)} of ${peso(x.total)} paid</small></div><b class="${l>0?"":"grn"}">${l>0?peso(l)+" left":"Paid"}</b><button class="ghost" data-del="${x.id}">✕</button></div>
+${pays?`<div class="pays">${pays}</div>`:""}
+${l>0?`<button class="btn sec" data-pay="${x.id}" style="margin:6px 0 10px;padding:9px">+ Payment</button>`:""}
+</div>`;
+}).join("");
 return `<div class="card">
-<div class="row" style="padding:14px 0 6px"><div class="grow"><div class="name">${esc(x.name)}</div><small>${x.due?"Due "+x.due:"No due date"}</small></div><button class="ghost" data-del="${x.id}">✕</button></div>
-<div class="bar"><i style="width:${pct}%"></i></div>
-<div class="row sm" style="padding:0 0 12px;border:0"><span>Paid ${peso(paid)}</span><span>Left <b style="color:var(--txt)">${peso(Math.max(0,left(x)))}</b></span></div>
-<details><summary>History (${x.payments.length})</summary>${pays}</details>
-${left(x)>0?`<button class="btn sec" data-pay="${x.id}" style="margin:8px 0 12px">+ Payment</button>`:""}
+<button class="dhead" data-dtoggle="${esc(gr.key)}">
+<div class="grow"><div class="name">${esc(gr.name)}</div><small>${gr.entries.length} entr${gr.entries.length>1?"ies":"y"}${dues.length?" · next due "+shortDate(dues[0]):""}</small></div>
+<div style="text-align:right"><b>${peso(lf)}</b><small style="display:block">of ${peso(tot)}</small></div>
+<span class="chev">${open?"▾":"▸"}</span>
+</button>
+${open?`<div class="dbody">${entries}</div>`:""}
 </div>`;
 }
 function renderDebts(){
-const act=db.debts.filter(x=>left(x)>0),done=db.debts.filter(x=>left(x)<=0);
-$("debtSum").textContent=peso(act.reduce((a,x)=>a+left(x),0));
-$("debtActive").innerHTML=act.map(debtCard).join("")||'<div class="empty">No debts on the list.</div>';
-$("debtDone").innerHTML=done.map(debtCard).join("");
+const groups=debtGroups();
+const act=groups.filter(g=>g.entries.some(x=>left(x)>0)),done=groups.filter(g=>!g.entries.some(x=>left(x)>0));
+$("debtSum").textContent=peso(act.reduce((a,g)=>a+g.entries.reduce((s,x)=>s+Math.max(0,left(x)),0),0));
+$("debtActive").innerHTML=act.map(debtGroupCard).join("")||'<div class="empty">No debts on the list.</div>';
+$("debtDone").innerHTML=done.map(debtGroupCard).join("");
 $("doneWrap").style.display=done.length?"block":"none";
 }
 
@@ -332,10 +369,10 @@ $("addOld").onclick=oldOverdueForm;
 
 function oldOverdueForm(){
 sheet("Old overdue",`
-<label>Name<input id="fName" placeholder="e.g. Credit card, Meralco Nov"></label>
-<label>Amount<input id="fAmt" type="number" step="0.01" inputmode="decimal"></label>
+<label>Name<input id="fName" autocomplete="off" placeholder="e.g. Credit card, Meralco Nov"></label>
+<label>Amount<input id="fAmt" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></label>
 <label>Original due date (optional)<input id="fDate" type="date"></label>`,()=>{
-const name=$("fName").value.trim(),amount=Number($("fAmt").value);
+const name=$("fName").value.trim(),amount=num($("fAmt"));
 if(!name||!amount)return false;
 db.oldOverdue.push({id:"o"+Date.now(),name,amount,date:$("fDate").value});
 save();
@@ -348,8 +385,8 @@ const b=db.bills.find(x=>x.id===id);
 if(!b)return;
 sheet("Amount: "+b.name,`
 <div class="sm">${longDate(ds)} · only this date changes</div>
-<label>Amount<input id="fAmt" type="number" step="0.01" inputmode="decimal" value="${amountOf(b,ds)}"></label>`,()=>{
-const v=Number($("fAmt").value);
+<label>Amount<input id="fAmt" class="money" inputmode="decimal" autocomplete="off" value="${fmtNum(amountOf(b,ds))}"></label>`,()=>{
+const v=num($("fAmt"));
 if(!v)return false;
 if(v===b.amount)delete db.amounts[k];
 else db.amounts[k]=v;
@@ -374,12 +411,12 @@ $("adNote").onclick=()=>noteForm(ds);
 
 function billForm(ds){
 sheet("New bill",`
-<label>Name<input id="fName"></label>
+<label>Name<input id="fName" autocomplete="off"></label>
 <label>Type<select id="fType"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="once">One time</option></select></label>
 <div id="fWhen"></div>
-<label>Amount<input id="fAmt" type="number" step="0.01" inputmode="decimal"></label>
+<label>Amount<input id="fAmt" class="money" inputmode="decimal" autocomplete="off"></label>
 <label class="inl"><input type="checkbox" id="fEdit"> Editable amount</label>`,()=>{
-const name=$("fName").value.trim(),type=$("fType").value,amount=Number($("fAmt").value);
+const name=$("fName").value.trim(),type=$("fType").value,amount=num($("fAmt"));
 if(!name||!amount)return false;
 const b={id:"b"+Date.now(),name,type,amount,editable:$("fEdit").checked};
 if(type==="monthly")b.day=Number($("fDay").value);
@@ -401,12 +438,12 @@ sw();
 
 function noteForm(ds){
 sheet("New note",`
-<label>Text<input id="fText" placeholder="e.g. For payment to Mama"></label>
+<label>Text<input id="fText" autocomplete="off" placeholder="e.g. For payment to Mama"></label>
 <label>Type<select id="fKind"><option value="memo">Note only</option><option value="pay">For payment</option><option value="add">For add</option></select></label>
-<label>Amount (optional)<input id="fAmt" type="number" step="0.01" inputmode="decimal"></label>`,()=>{
+<label>Amount (optional)<input id="fAmt" class="money" inputmode="decimal" autocomplete="off"></label>`,()=>{
 const text=$("fText").value.trim();
 if(!text)return false;
-const kind=$("fKind").value,amount=kind==="memo"?0:Number($("fAmt").value)||0;
+const kind=$("fKind").value,amount=kind==="memo"?0:num($("fAmt"));
 db.notes.push({id:"n"+Date.now(),date:ds,text,kind,amount});
 save();
 });
@@ -419,12 +456,13 @@ $("addB").onclick=()=>billForm(null);
 
 function debtForm(){
 sheet("New debt",`
-<label>Who / what for<input id="fName"></label>
-<label>Total amount<input id="fTot" type="number" step="0.01" inputmode="decimal"></label>
+<label>Name<input id="fName" autocomplete="off" autocorrect="off" placeholder="e.g. Juan"></label>
+<label>What for<input id="fWhat" autocomplete="off" autocorrect="off" placeholder="e.g. Phone repair"></label>
+<label>Total amount<input id="fTot" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></label>
 <label>Due date (optional)<input id="fDue" type="date"></label>`,()=>{
-const name=$("fName").value.trim(),total=Number($("fTot").value);
+const name=$("fName").value.trim(),total=num($("fTot"));
 if(!name||!total)return false;
-db.debts.push({id:"d"+Date.now(),name,total,due:$("fDue").value,payments:[]});
+db.debts.push({id:"d"+Date.now(),name,what:$("fWhat").value.trim(),total,due:$("fDue").value,payments:[]});
 save();
 });
 }
@@ -432,11 +470,11 @@ save();
 function payForm(id){
 const x=db.debts.find(d=>d.id===id);
 if(!x)return;
-sheet("Payment: "+x.name,`
+sheet("Payment: "+x.name+(x.what?" · "+x.what:""),`
 <div class="sm">Left: ${peso(left(x))}</div>
-<label>Amount<input id="fAmt" type="number" step="0.01" inputmode="decimal"></label>
+<label>Amount<input id="fAmt" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></label>
 <label>Date<input id="fDate" type="date" value="${today()}"></label>`,()=>{
-const a=Number($("fAmt").value);
+const a=num($("fAmt"));
 if(!a)return false;
 x.payments.push({id:"p"+Date.now(),date:$("fDate").value||today(),amount:a});
 save();
@@ -476,7 +514,7 @@ const f=i.files[0];
 if(!f)return;
 try{
 const j=JSON.parse(await f.text());
-db=Object.assign(structuredClone(DEF),j,{ui:Object.assign({upOpen:true},j.ui||{})});
+db=Object.assign(structuredClone(DEF),j,{ui:Object.assign({upOpen:true,dOpen:{}},j.ui||{})});
 save();
 closeSheet();
 renderAll();
@@ -497,6 +535,7 @@ $("addDebt").onclick=debtForm;
 $("sX").onclick=closeSheet;
 $("sCancel").onclick=closeSheet;
 $("upToggle").onclick=()=>{db.ui.upOpen=!db.ui.upOpen;save();renderSummary()};
+$("sBody").addEventListener("input",e=>{if(e.target.classList.contains("money"))cleanMoney(e.target)});
 
 $("dayList").addEventListener("change",e=>{
 const cb=e.target;
@@ -509,7 +548,7 @@ let amt=amountOf(b,ds);
 if(b.editable){
 const v=prompt("How much was paid for "+b.name+"?",amt);
 if(v===null){cb.checked=false;return}
-amt=Number(v)||amt;
+amt=Number(String(v).replace(/,/g,""))||amt;
 }
 db.paid[k]=amt;
 }else delete db.paid[k];
@@ -518,9 +557,10 @@ renderAll();
 });
 
 document.addEventListener("click",e=>{
-const t=e.target.closest("[data-d],[data-goto],[data-list],[data-addday],[data-rn],[data-pay],[data-del],[data-dp],[data-rb],[data-amt],[data-oldpaid]");
+const t=e.target.closest("[data-d],[data-goto],[data-list],[data-addday],[data-rn],[data-pay],[data-del],[data-dp],[data-rb],[data-amt],[data-oldpaid],[data-dtoggle]");
 if(!t)return;
 const d=t.dataset;
+if(d.dtoggle){db.ui.dOpen[d.dtoggle]=!db.ui.dOpen[d.dtoggle];save();renderDebts();return}
 if(d.amt){amountSheet(d.amt);return}
 if(d.d){selected=d.d;renderCal();return}
 if(d.goto){
@@ -544,7 +584,7 @@ if(d.addday){addDaySheet(d.addday);return}
 if(d.rn){db.notes=db.notes.filter(n=>n.id!==d.rn);save();renderAll();return}
 if(d.pay){payForm(d.pay);return}
 if(d.del){
-if(confirm("Delete this debt?")){
+if(confirm("Delete this debt entry?")){
 db.debts=db.debts.filter(x=>x.id!==d.del);
 save();
 renderAll();
