@@ -96,13 +96,9 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 </div>
 </header>
 
-<section class="hero">
-<div class="lbl">Balance ko</div>
-<div class="big" id="bal">₱0</div>
-<div class="stats">
-<div class="tap" data-list="over"><small>Overdue</small><b id="over">₱0</b></div>
-<div class="tap" data-list="up"><small>Paparating</small><b id="up">₱0</b></div>
-</div>
+<section class="hero tap" data-list="over">
+<div class="lbl">Overdue</div>
+<div class="big" id="over">₱0</div>
 <div class="rate" id="rateTxt"></div>
 </section>
 
@@ -121,6 +117,8 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 <div class="grid" id="grid"></div>
 <div class="dayhead" id="dayTitle"></div>
 <div class="card" id="dayList"></div>
+<div class="dayhead">Paparating</div>
+<div class="card" id="upList"></div>
 </div>
 
 <div class="pane" id="debtPane">
@@ -237,15 +235,13 @@ return b.date;
 }
 
 function renderTop(){
-const b=balance(),items=unpaidItems();
-const sum=l=>l.reduce((a,x)=>a+x.amount,0);
-const overSum=sum(items.filter(x=>x.over)),upSum=sum(items.filter(x=>!x.over));
-$("bal").textContent=peso(b);
-$("bal").classList.toggle("red",b<0);
+const items=unpaidItems();
+const over=items.filter(x=>x.over),up=items.filter(x=>!x.over);
+const overSum=over.reduce((a,x)=>a+x.amount,0);
 $("over").textContent=peso(overSum);
 $("over").classList.toggle("red",overSum>0);
-$("up").textContent=peso(upSum);
 $("rateTxt").textContent="$1 = ₱"+db.settings.rate.toFixed(2)+(db.settings.autoRate?" · auto":" · manual");
+$("upList").innerHTML=up.length?up.map(x=>`<div class="row"><div class="grow"><div>${esc(x.b.name)}</div><small>${x.ds}</small></div><b>${peso(x.amount)}</b></div>`).join(""):'<div class="empty">Wala nang paparating ngayong buwan.</div>';
 }
 function itemsSheet(kind){
 const list=unpaidItems().filter(x=>x.over===(kind==="over"));
