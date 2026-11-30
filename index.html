@@ -99,7 +99,6 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 <section class="hero tap" data-list="over">
 <div class="lbl">Overdue</div>
 <div class="big" id="over">₱0</div>
-<div class="rate" id="rateTxt"></div>
 </section>
 
 <nav>
@@ -146,7 +145,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 const KEY="bt_nico_v1";
 const WD=["Linggo","Lunes","Martes","Miyerkules","Huwebes","Biyernes","Sabado"];
 const DEF={
-settings:{usdWeekly:177,rate:56,autoRate:true,payAmt:5000,baseCash:0,baseDate:null},
+settings:{},
 bills:[
 {id:"b1",name:"Meralco",type:"monthly",day:2,amount:7800,editable:true},
 {id:"b2",name:"Water bill",type:"monthly",day:10,amount:550,editable:true},
@@ -198,27 +197,6 @@ function billsOn(ds){
 const d=parseD(ds);
 return db.bills.filter(b=>billDates(b,d.getFullYear(),d.getMonth()).includes(ds));
 }
-function incomeOn(d){
-let t=0;
-const dom=d.getDate();
-if(d.getDay()===6)t+=db.settings.usdWeekly*db.settings.rate;
-if(dom===15||dom===Math.min(30,lastDay(d.getFullYear(),d.getMonth())))t+=db.settings.payAmt;
-return t;
-}
-function balance(){
-const s=db.settings;
-if(!s.baseDate)return s.baseCash;
-let bal=s.baseCash;
-const end=parseD(today());
-for(let d=parseD(s.baseDate);d<=end;d.setDate(d.getDate()+1)){
-const ds=fmtD(d);
-bal+=incomeOn(d);
-billsOn(ds).forEach(b=>{const k=b.id+"|"+ds;if(db.paid[k]!==undefined)bal-=db.paid[k]});
-db.debts.forEach(x=>x.payments.forEach(p=>{if(p.date===ds)bal-=p.amount}));
-db.notes.forEach(n=>{if(n.date===ds&&n.amount)bal+=n.kind==="add"?n.amount:-n.amount});
-}
-return bal;
-}
 function unpaidItems(){
 const now=new Date(),y=now.getFullYear(),m=now.getMonth(),t=today(),out=[];
 db.bills.forEach(bl=>billDates(bl,y,m).forEach(ds=>{
@@ -240,7 +218,6 @@ const over=items.filter(x=>x.over),up=items.filter(x=>!x.over);
 const overSum=over.reduce((a,x)=>a+x.amount,0);
 $("over").textContent=peso(overSum);
 $("over").classList.toggle("red",overSum>0);
-$("rateTxt").textContent="$1 = ₱"+db.settings.rate.toFixed(2)+(db.settings.autoRate?" · auto":" · manual");
 $("upList").innerHTML=up.length?up.map(x=>`<div class="row"><div class="grow"><div>${esc(x.b.name)}</div><small>${x.ds}</small></div><b>${peso(x.amount)}</b></div>`).join(""):'<div class="empty">Wala nang paparating ngayong buwan.</div>';
 }
 function itemsSheet(kind){
@@ -268,8 +245,7 @@ const cls=p?"ok":(ds<t?"bad":(daysBetween(t,ds)<=3?"soon":"todo"));
 dots+=`<i class="dot ${cls}"></i>`;
 });
 db.notes.forEach(n=>{if(n.date===ds)dots+=`<i class="dot note"></i>`});
-const hasInc=incomeOn(dt)>0;
-h+=`<button class="day${ds===t?" today":""}${ds===selected?" sel":""}" data-d="${ds}"><span>${d}</span><div class="dots">${dots}</div>${hasInc?'<em class="inc">+</em>':""}</button>`;
+h+=`<button class="day${ds===t?" today":""}${ds===selected?" sel":""}" data-d="${ds}"><span>${d}</span><div class="dots">${dots}</div></button>`;
 }
 $("grid").innerHTML=h;
 renderDay(selected);
@@ -278,9 +254,8 @@ renderDay(selected);
 function renderDay(ds){
 const d=parseD(ds);
 $("dayTitle").textContent=d.toLocaleString("en",{weekday:"long",month:"short",day:"numeric"});
-const list=billsOn(ds),inc=incomeOn(d);
+const list=billsOn(ds);
 let h="";
-if(inc)h+=`<div class="row inc-row"><div class="grow">Sahod</div><b>+${peso(inc)}</b></div>`;
 list.forEach(b=>{
 const k=b.id+"|"+ds,p=db.paid[k]!==undefined;
 h+=`<div class="row"><label class="chk"><input type="checkbox" data-k="${k}" data-b="${b.id}" ${p?"checked":""}><span></span></label><div class="grow"><div>${esc(b.name)}</div><small>${p?"Bayad: "+peso(db.paid[k]):(b.editable?"Editable amount":"Fixed")}</small></div><b>${peso(p?db.paid[k]:b.amount)}</b></div>`;
@@ -291,7 +266,7 @@ nts.forEach(n=>{
 const clr=n.kind==="add"?"var(--grn)":"var(--red)";
 h+=`<div class="row"><div class="grow"><div>${esc(n.text)}</div><small>${KL[n.kind]}</small></div>${n.amount?`<b style="color:${clr}">${n.kind==="add"?"+":"-"}${peso(n.amount)}</b>`:""}<button class="ghost" data-rn="${n.id}">✕</button></div>`;
 });
-if(!list.length&&!inc&&!nts.length)h+=`<div class="empty">Walang schedule ngayong araw.</div>`;
+if(!list.length&&!nts.length)h+=`<div class="empty">Walang schedule ngayong araw.</div>`;
 h+=`<button class="btn sec" data-addday="${ds}" style="margin-top:8px">+ Idagdag sa araw na ito</button>`;
 $("dayList").innerHTML=h;
 }
@@ -414,32 +389,15 @@ save();
 }
 
 function settingsSheet(){
-const s=db.settings;
 sheet("Settings",`
-<label>Sahod kada Sabado (USD)<input id="f_usd" type="number" step="0.01" value="${s.usdWeekly}"></label>
-<label>Rate ₱/$ (manual)<input id="f_rate" type="number" step="0.01" value="${s.rate}"></label>
-<label class="inl"><input type="checkbox" id="f_auto" ${s.autoRate?"checked":""}> Auto rate (live)</label>
-<label>Sahod 15 at 30 (₱)<input id="f_pay" type="number" value="${s.payAmt}"></label>
-<label>Cash on hand ngayon (₱)<input id="f_base" type="number" step="0.01" value="${s.baseCash}"></label>
-<label>Simula ng cash count<input id="f_bdate" type="date" value="${s.baseDate||today()}"></label>
 <div class="sec-h">Backup</div>
 <div class="grid2"><button class="btn sec" id="expBtn">Export</button><button class="btn sec" id="impBtn">Import</button></div>
-<button class="btn danger" id="rstBtn">Burahin lahat</button>`,()=>{
-s.usdWeekly=Number($("f_usd").value)||s.usdWeekly;
-s.rate=Number($("f_rate").value)||s.rate;
-s.autoRate=$("f_auto").checked;
-s.payAmt=Number($("f_pay").value)||s.payAmt;
-s.baseCash=Number($("f_base").value)||0;
-s.baseDate=$("f_bdate").value||today();
-save();
-if(s.autoRate)refreshRate();
-});
+<button class="btn danger" id="rstBtn">Burahin lahat</button>`,null);
 $("expBtn").onclick=exportData;
 $("impBtn").onclick=importData;
 $("rstBtn").onclick=()=>{
 if(confirm("Sigurado ka? Mabubura lahat ng data.")){
 db=structuredClone(DEF);
-db.settings.baseDate=today();
 save();
 closeSheet();
 renderAll();
@@ -472,18 +430,6 @@ renderAll();
 i.click();
 }
 
-async function refreshRate(){
-if(!db.settings.autoRate)return;
-try{
-const r=await fetch("https://open.er-api.com/v6/latest/USD");
-const j=await r.json();
-if(j&&j.rates&&j.rates.PHP){
-db.settings.rate=Math.round(j.rates.PHP*100)/100;
-save();
-renderAll();
-}
-}catch(e){}
-}
 
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x===b));
@@ -550,9 +496,7 @@ renderAll();
 });
 
 document.querySelectorAll(".tap").forEach(el=>el.onclick=()=>itemsSheet(el.dataset.list));
-if(!db.settings.baseDate){db.settings.baseDate=today();save()}
 renderAll();
-refreshRate();
 // #!/mng.ui
 </script>
 </body>
