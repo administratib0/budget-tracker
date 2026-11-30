@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tl">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
@@ -10,24 +10,23 @@
 <title>Budget</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0a0e16;--card:#131a26;--card2:#1a2331;--line:#243044;--txt:#e9eef7;--mut:#7f8ca3;--acc:#6d93ff;--red:#ff5f70;--yel:#ffc95c;--grn:#3fdc9a}
+:root{--bg:#0a0e16;--card:#131a26;--card2:#1a2331;--line:#243044;--txt:#e9eef7;--mut:#7f8ca3;--acc:#6d93ff;--red:#ff5f70;--yel:#ffc95c;--grn:#3fdc9a;--note:#8fb0ff}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 0;display:flex;flex-direction:column;overflow:hidden}
-header{padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between}
-h1{font-size:20px;margin:0;font-weight:700}
+header{padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
 .hbtns{display:flex;gap:8px}
-.ic{background:var(--card2);border:0;color:var(--txt);width:36px;height:36px;border-radius:12px;font-size:15px}
-.hero{margin:6px 16px 12px;padding:18px;border-radius:22px;background:linear-gradient(135deg,#1d2c4d,#131a26);border:1px solid var(--line)}
-.lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-.big{font-size:34px;font-weight:700;margin:4px 0 12px;font-variant-numeric:tabular-nums}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stats div{background:var(--card);border-radius:14px;padding:10px}
-.stats b{display:block;font-size:16px;margin-top:2px;font-variant-numeric:tabular-nums}
-.rate{color:var(--mut);font-size:12px;margin-top:10px}
-nav{display:flex;margin:0 16px;background:var(--card);border-radius:14px;padding:4px}
+.ic{background:var(--card2);border:0;color:var(--txt);height:36px;min-width:36px;padding:0 12px;border-radius:12px;font-size:14px;font-weight:600}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 16px 12px}
+.sum{background:linear-gradient(135deg,#1d2c4d,#131a26);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;text-align:left;color:var(--txt);font:inherit}
+.sum .lbl{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.sum .big{font-size:22px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.sum small{color:var(--mut);font-size:12px}
+.red{color:var(--red)!important}
+nav{display:flex;margin:0 16px 12px;background:var(--card);border-radius:14px;padding:4px}
 nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px;border-radius:11px;font-weight:600;font-size:14px}
 nav button.on{background:var(--card2);color:var(--txt)}
-main{flex:1;overflow-y:auto;padding:12px 16px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+main{flex:1;overflow-y:auto;padding:0 16px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 .pane{display:none}
 .pane.on{display:block}
 .cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -37,23 +36,23 @@ main{flex:1;overflow-y:auto;padding:12px 16px calc(40px + env(safe-area-inset-bo
 .day{position:relative;aspect-ratio:1/1.05;background:var(--card);border:1px solid transparent;border-radius:12px;color:var(--txt);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font-size:14px}
 .day.today span{color:var(--acc);font-weight:700}
 .day.sel{border-color:var(--acc);background:var(--card2)}
-.dots{display:flex;gap:3px;margin-top:4px;min-height:6px}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:4px;min-height:6px;max-width:90%}
 .dot{width:6px;height:6px;border-radius:50%}
 .dot.ok{background:var(--grn)}
 .dot.bad{background:var(--red)}
 .dot.soon{background:var(--yel)}
 .dot.todo{background:var(--mut)}
-.dot.note{background:var(--acc)}
-.inc{position:absolute;top:3px;right:5px;font-style:normal;color:var(--grn);font-size:11px;font-weight:700}
-.dayhead{margin:16px 0 8px;font-weight:600}
-.card{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
-.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.dot.note{background:var(--note)}
+.sect{margin:18px 0 8px;font-weight:600;font-size:14px}
+.sect small{color:var(--mut);font-weight:400;margin-left:6px}
+.card{background:var(--card);border-radius:16px;padding:6px 14px;margin-bottom:10px;border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.tapable{cursor:pointer}
 .grow{flex:1;min-width:0}
+.name{font-weight:500}
 small,.sm{font-size:12px;color:var(--mut)}
-.mut{color:var(--mut)}
-.inc-row b{color:var(--grn)}
 .chk{position:relative;width:22px;height:22px;flex:none;display:block}
 .chk input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}
 .chk span{position:absolute;inset:0;border:2px solid var(--mut);border-radius:7px}
@@ -61,14 +60,15 @@ small,.sm{font-size:12px;color:var(--mut)}
 .btn{background:var(--acc);color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:600;font-size:15px;width:100%}
 .btn.sec{background:var(--card2);color:var(--txt)}
 .btn.danger{background:#3a1820;color:var(--red)}
+.btn.inline{width:auto;padding:10px 14px}
 .ghost{background:none;border:0;color:var(--mut);font-size:15px;padding:4px 6px}
-.nm{font-weight:600}
+.empty{color:var(--mut);text-align:center;padding:16px 0;font-size:13px}
 .bar{height:8px;background:var(--card2);border-radius:8px;overflow:hidden;margin:10px 0 8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--grn))}
-.debt .row{padding:4px 0;border:0}
 details{margin-top:4px}
 details summary{color:var(--mut);font-size:12px;margin:6px 0;cursor:pointer}
-.donehd{margin:16px 0 8px;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.donehd{margin:18px 0 8px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.debtsum{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .modal.on{display:flex}
 .sheet{background:var(--card);width:100%;max-width:520px;max-height:88vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
@@ -80,30 +80,35 @@ label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mut)
 label.inl{flex-direction:row;align-items:center;gap:8px;color:var(--txt)}
 input,select{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px 12px;font-size:16px;font-family:inherit;width:100%}
 input[type=checkbox]{width:18px;height:18px;padding:0}
-.sec-h{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.empty{color:var(--mut);text-align:center;padding:18px 0}
-.red{color:var(--red)}
-.tap{cursor:pointer}
+.sec-h{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
 </style>
 </head>
 <body>
 <header>
 <h1>Budget</h1>
 <div class="hbtns">
-<button class="ic" id="billsBtn">☰</button>
+<button class="ic" id="billsBtn">Bills</button>
 <button class="ic" id="setBtn">⚙</button>
 </div>
 </header>
 
-<section class="hero tap" data-list="over">
+<section class="summary">
+<button class="sum" data-list="over">
 <div class="lbl">Overdue</div>
-<div class="big" id="over">₱0</div>
+<div class="big" id="overAmt">₱0</div>
+<small id="overCnt"></small>
+</button>
+<button class="sum" data-list="up">
+<div class="lbl">Upcoming</div>
+<div class="big" id="upAmt">₱0</div>
+<small id="upCnt"></small>
+</button>
 </section>
 
 <nav>
 <button data-tab="calPane" class="on">Calendar</button>
-<button data-tab="debtPane">Utang</button>
+<button data-tab="debtPane">Debts</button>
 </nav>
 
 <main>
@@ -114,20 +119,20 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 <button class="ic" id="nextM">›</button>
 </div>
 <div class="grid" id="grid"></div>
-<div class="dayhead" id="dayTitle"></div>
+<div class="sect" id="dayTitle"></div>
 <div class="card" id="dayList"></div>
-<div class="dayhead">Paparating</div>
+<div class="sect">Upcoming this month</div>
 <div class="card" id="upList"></div>
 </div>
 
 <div class="pane" id="debtPane">
-<div class="card" style="display:flex;justify-content:space-between;align-items:center">
-<div><div class="lbl">Total utang ko</div><div class="big" style="margin:4px 0 0;font-size:26px" id="debtSum">₱0</div></div>
-<button class="btn" style="width:auto;padding:10px 14px" id="addDebt">+ Utang</button>
+<div class="card debtsum">
+<div><div class="lbl">Total I owe</div><div class="big" style="margin:4px 0 0;font-size:24px;font-weight:700" id="debtSum">₱0</div></div>
+<button class="btn inline" id="addDebt">+ Debt</button>
 </div>
 <div id="debtActive"></div>
 <div id="doneWrap" style="display:none">
-<div class="donehd">Tapos na</div>
+<div class="donehd">Paid off</div>
 <div id="debtDone"></div>
 </div>
 </div>
@@ -135,17 +140,17 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 
 <div class="modal" id="modal">
 <div class="sheet">
-<div class="sh"><b id="mTtl"></b><button class="ghost" id="mX">✕</button></div>
-<div class="mb" id="mBody"></div>
-<div class="sf"><button class="btn sec" id="mCancel">Cancel</button><button class="btn" id="mOk">Save</button></div>
+<div class="sh"><b id="sTitle"></b><button class="ghost" id="sX">✕</button></div>
+<div class="mb" id="sBody"></div>
+<div class="sf"><button class="btn sec" id="sCancel">Cancel</button><button class="btn" id="sSave">Save</button></div>
 </div>
 </div>
 
 <script>
 const KEY="bt_nico_v1";
-const WD=["Linggo","Lunes","Martes","Miyerkules","Huwebes","Biyernes","Sabado"];
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const KL={memo:"Note",pay:"For payment",add:"For add"};
 const DEF={
-settings:{},
 bills:[
 {id:"b1",name:"Meralco",type:"monthly",day:2,amount:7800,editable:true},
 {id:"b2",name:"Water bill",type:"monthly",day:10,amount:550,editable:true},
@@ -169,15 +174,12 @@ const lastDay=(y,m)=>new Date(y,m+1,0).getDate();
 const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
 const peso=n=>"₱"+Number(n).toLocaleString("en-PH",{minimumFractionDigits:0,maximumFractionDigits:2});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const range=(a,b)=>{let h="";for(let i=a;i<=b;i++)h+=`<option value="${i}">${i}</option>`;return h};
+const longDate=ds=>parseD(ds).toLocaleString("en",{weekday:"long",month:"short",day:"numeric"});
 
 function load(){
 try{
 const s=JSON.parse(localStorage.getItem(KEY));
-if(s){
-const base=structuredClone(DEF);
-return Object.assign(base,s,{settings:Object.assign(base.settings,s.settings||{})});
-}
+if(s)return Object.assign(structuredClone(DEF),s);
 }catch(e){}
 return structuredClone(DEF);
 }
@@ -197,6 +199,7 @@ function billsOn(ds){
 const d=parseD(ds);
 return db.bills.filter(b=>billDates(b,d.getFullYear(),d.getMonth()).includes(ds));
 }
+function notesOn(ds){return db.notes.filter(n=>n.date===ds)}
 function unpaidItems(){
 const now=new Date(),y=now.getFullYear(),m=now.getMonth(),t=today(),out=[];
 db.bills.forEach(bl=>billDates(bl,y,m).forEach(ds=>{
@@ -208,22 +211,20 @@ return out.sort((a,c)=>a.ds.localeCompare(c.ds));
 function left(x){return x.total-x.payments.reduce((a,p)=>a+p.amount,0)}
 function schedTxt(b){
 if(b.type==="monthly")return"Every "+b.day+"th";
-if(b.type==="weekly")return"Tuwing "+WD[b.day];
+if(b.type==="weekly")return"Every "+WD[b.day];
 return b.date;
 }
 
-function renderTop(){
+function renderSummary(){
 const items=unpaidItems();
 const over=items.filter(x=>x.over),up=items.filter(x=>!x.over);
-const overSum=over.reduce((a,x)=>a+x.amount,0);
-$("over").textContent=peso(overSum);
-$("over").classList.toggle("red",overSum>0);
-$("upList").innerHTML=up.length?up.map(x=>`<div class="row"><div class="grow"><div>${esc(x.b.name)}</div><small>${x.ds}</small></div><b>${peso(x.amount)}</b></div>`).join(""):'<div class="empty">Wala nang paparating ngayong buwan.</div>';
-}
-function itemsSheet(kind){
-const list=unpaidItems().filter(x=>x.over===(kind==="over"));
-const body=list.length?list.map(x=>`<div class="row"><div class="grow"><div>${esc(x.b.name)}</div><small>${x.ds}</small></div><b>${peso(x.amount)}</b></div>`).join(""):'<div class="empty">Wala.</div>';
-sheet(kind==="over"?"Overdue":"Paparating",body,null);
+const sum=l=>l.reduce((a,x)=>a+x.amount,0);
+$("overAmt").textContent=peso(sum(over));
+$("overAmt").classList.toggle("red",over.length>0);
+$("overCnt").textContent=over.length?over.length+" bill(s) past due":"Nothing overdue";
+$("upAmt").textContent=peso(sum(up));
+$("upCnt").textContent=up.length?up.length+" bill(s) left this month":"All paid this month";
+$("upList").innerHTML=up.length?up.map(x=>`<div class="row tapable" data-goto="${x.ds}"><div class="grow"><div class="name">${esc(x.b.name)}</div><small>${longDate(x.ds)}</small></div><b>${peso(x.amount)}</b></div>`).join(""):'<div class="empty">Nothing left to pay this month.</div>';
 }
 
 let view=new Date();
@@ -237,14 +238,14 @@ let h="";
 ["S","M","T","W","T","F","S"].forEach(x=>h+=`<div class="wd">${x}</div>`);
 for(let i=0;i<new Date(y,m,1).getDay();i++)h+="<div></div>";
 for(let d=1;d<=lastDay(y,m);d++){
-const dt=new Date(y,m,d),ds=fmtD(dt);
+const ds=fmtD(new Date(y,m,d));
 let dots="";
 billsOn(ds).forEach(b=>{
 const p=db.paid[b.id+"|"+ds]!==undefined;
 const cls=p?"ok":(ds<t?"bad":(daysBetween(t,ds)<=3?"soon":"todo"));
 dots+=`<i class="dot ${cls}"></i>`;
 });
-db.notes.forEach(n=>{if(n.date===ds)dots+=`<i class="dot note"></i>`});
+notesOn(ds).forEach(()=>dots+=`<i class="dot note"></i>`);
 h+=`<button class="day${ds===t?" today":""}${ds===selected?" sel":""}" data-d="${ds}"><span>${d}</span><div class="dots">${dots}</div></button>`;
 }
 $("grid").innerHTML=h;
@@ -252,124 +253,120 @@ renderDay(selected);
 }
 
 function renderDay(ds){
-const d=parseD(ds);
-$("dayTitle").textContent=d.toLocaleString("en",{weekday:"long",month:"short",day:"numeric"});
-const list=billsOn(ds);
+$("dayTitle").textContent=longDate(ds);
+const items=billsOn(ds),nts=notesOn(ds),t=today();
 let h="";
-list.forEach(b=>{
+items.forEach(b=>{
 const k=b.id+"|"+ds,p=db.paid[k]!==undefined;
-h+=`<div class="row"><label class="chk"><input type="checkbox" data-k="${k}" data-b="${b.id}" ${p?"checked":""}><span></span></label><div class="grow"><div>${esc(b.name)}</div><small>${p?"Bayad: "+peso(db.paid[k]):(b.editable?"Editable amount":"Fixed")}</small></div><b>${peso(p?db.paid[k]:b.amount)}</b></div>`;
+const st=p?"Paid "+peso(db.paid[k]):(b.editable?"Editable amount":"Fixed amount");
+const over=!p&&ds<t;
+h+=`<div class="row"><label class="chk"><input type="checkbox" data-k="${k}" data-b="${b.id}" ${p?"checked":""}><span></span></label><div class="grow"><div class="name">${esc(b.name)}</div><small>${st}</small></div><b class="${over?"red":""}">${peso(p?db.paid[k]:b.amount)}</b></div>`;
 });
-const nts=db.notes.filter(n=>n.date===ds);
-const KL={pay:"For payment",add:"For add",memo:"Note"};
 nts.forEach(n=>{
-const clr=n.kind==="add"?"var(--grn)":"var(--red)";
-h+=`<div class="row"><div class="grow"><div>${esc(n.text)}</div><small>${KL[n.kind]}</small></div>${n.amount?`<b style="color:${clr}">${n.kind==="add"?"+":"-"}${peso(n.amount)}</b>`:""}<button class="ghost" data-rn="${n.id}">✕</button></div>`;
+h+=`<div class="row"><div class="grow"><div class="name">${esc(n.text)}</div><small>${KL[n.kind]||"Note"}</small></div>${n.amount?`<b>${peso(n.amount)}</b>`:""}<button class="ghost" data-rn="${n.id}">✕</button></div>`;
 });
-if(!list.length&&!nts.length)h+=`<div class="empty">Walang schedule ngayong araw.</div>`;
-h+=`<button class="btn sec" data-addday="${ds}" style="margin-top:8px">+ Idagdag sa araw na ito</button>`;
+if(!items.length&&!nts.length)h+=`<div class="empty">Nothing scheduled this day.</div>`;
+h+=`<div style="padding:10px 0"><button class="btn sec" data-addday="${ds}">+ Add to this day</button></div>`;
 $("dayList").innerHTML=h;
 }
 
 function debtCard(x){
 const paid=x.total-left(x),pct=Math.min(100,Math.round(paid/x.total*100))||0;
-const pays=x.payments.map(p=>`<div class="row sm"><span class="grow">${p.date}</span><span>${peso(p.amount)}</span><button class="ghost" data-dp="${x.id}|${p.id}">✕</button></div>`).join("")||'<div class="sm">Wala pang bayad</div>';
-return `<div class="card debt">
-<div class="row"><div class="grow"><div class="nm">${esc(x.name)}</div><small>${x.due?"Due "+x.due:"Walang due date"}</small></div><button class="ghost" data-del="${x.id}">✕</button></div>
+const pays=x.payments.map(p=>`<div class="row sm"><span class="grow">${p.date}</span><span>${peso(p.amount)}</span><button class="ghost" data-dp="${x.id}|${p.id}">✕</button></div>`).join("")||'<div class="sm">No payments yet</div>';
+return `<div class="card">
+<div class="row" style="padding:12px 0 6px"><div class="grow"><div class="name">${esc(x.name)}</div><small>${x.due?"Due "+x.due:"No due date"}</small></div><button class="ghost" data-del="${x.id}">✕</button></div>
 <div class="bar"><i style="width:${pct}%"></i></div>
-<div class="row sm" style="padding:0;border:0"><span>Bayad ${peso(paid)}</span><span>Natitira <b style="color:var(--txt)">${peso(Math.max(0,left(x)))}</b></span></div>
+<div class="row sm" style="padding:0 0 10px;border:0"><span>Paid ${peso(paid)}</span><span>Left <b style="color:var(--txt)">${peso(Math.max(0,left(x)))}</b></span></div>
 <details><summary>History (${x.payments.length})</summary>${pays}</details>
-${left(x)>0?`<button class="btn sec" data-pay="${x.id}" style="margin-top:8px">+ Magbayad</button>`:""}
+${left(x)>0?`<button class="btn sec" data-pay="${x.id}" style="margin:8px 0 10px">+ Payment</button>`:""}
 </div>`;
 }
 function renderDebts(){
 const act=db.debts.filter(x=>left(x)>0),done=db.debts.filter(x=>left(x)<=0);
 $("debtSum").textContent=peso(act.reduce((a,x)=>a+left(x),0));
-$("debtActive").innerHTML=act.map(debtCard).join("")||'<div class="empty">Wala kang utang sa listahan.</div>';
+$("debtActive").innerHTML=act.map(debtCard).join("")||'<div class="empty">No debts on the list.</div>';
 $("debtDone").innerHTML=done.map(debtCard).join("");
 $("doneWrap").style.display=done.length?"block":"none";
 }
-function renderAll(){renderTop();renderCal();renderDebts()}
+
+function renderAll(){renderSummary();renderCal();renderDebts()}
 
 function sheet(title,body,onOk){
-$("mTtl").textContent=title;
-$("mBody").innerHTML=body;
-$("mOk").style.display=onOk?"":"none";
-$("mOk").onclick=()=>{if(onOk&&onOk()!==false){closeSheet();renderAll()}};
+$("sTitle").textContent=title;
+$("sBody").innerHTML=body;
+$("sSave").style.display=onOk?"":"none";
+$("sSave").onclick=()=>{if(onOk&&onOk()!==false){closeSheet();renderAll()}};
 $("modal").classList.add("on");
 }
 function closeSheet(){$("modal").classList.remove("on")}
 
-function billForm(){
-sheet("Bagong bill",`
-<label>Pangalan<input id="f_name"></label>
-<label>Uri<select id="f_type"><option value="monthly">Buwan-buwan</option><option value="weekly">Lingguhan</option><option value="once">Isang beses</option></select></label>
-<div id="f_when"></div>
-<label>Halaga<input id="f_amt" type="number" step="0.01" inputmode="decimal"></label>
-<label class="inl"><input type="checkbox" id="f_edit"> Editable ang amount</label>`,()=>{
-const name=$("f_name").value.trim(),type=$("f_type").value,amount=Number($("f_amt").value);
-if(!name||!amount)return false;
-const b={id:"b"+Date.now(),name,type,amount,editable:$("f_edit").checked};
-if(type==="monthly")b.day=Number($("f_day").value);
-if(type==="weekly")b.day=Number($("f_wd").value);
-if(type==="once"){b.date=$("f_date").value;if(!b.date)return false}
-db.bills.push(b);
-save();
-});
-const sw=()=>{
-const t=$("f_type").value;
-$("f_when").innerHTML=t==="monthly"?`<label>Araw ng buwan<select id="f_day">${range(1,31)}</select></label>`
-:t==="weekly"?`<label>Araw ng linggo<select id="f_wd">${WD.map((w,i)=>`<option value="${i}">${w}</option>`).join("")}</select></label>`
-:`<label>Petsa<input type="date" id="f_date"></label>`;
-};
-$("f_type").onchange=sw;
-sw();
+function listSheet(kind){
+const items=unpaidItems().filter(x=>kind==="over"?x.over:!x.over);
+const body=items.length?items.map(x=>`<div class="row tapable" data-goto="${x.ds}"><div class="grow"><div class="name">${esc(x.b.name)}</div><small>${longDate(x.ds)}</small></div><b class="${kind==="over"?"red":""}">${peso(x.amount)}</b></div>`).join(""):'<div class="empty">Nothing here.</div>';
+sheet(kind==="over"?"Overdue":"Upcoming this month",body,null);
 }
 
 function addDaySheet(ds){
-sheet("Idagdag: "+ds,`
-<button class="btn sec" id="ad_bill">+ Bagong bill</button>
-<button class="btn sec" id="ad_note">+ Note / for payment / for add</button>`,null);
-$("ad_bill").onclick=()=>dayBillForm(ds);
-$("ad_note").onclick=()=>dayNoteForm(ds);
+sheet(longDate(ds),`
+<button class="btn sec" id="adBill">+ New bill</button>
+<button class="btn sec" id="adNote">+ New note</button>`,null);
+$("adBill").onclick=()=>billForm(ds);
+$("adNote").onclick=()=>noteForm(ds);
 }
-function dayBillForm(ds){
-sheet("Bill: "+ds,`
-<label>Pangalan<input id="f_name"></label>
-<label>Halaga<input id="f_amt" type="number" step="0.01" inputmode="decimal"></label>
-<label class="inl"><input type="checkbox" id="f_edit"> Editable ang amount</label>`,()=>{
-const name=$("f_name").value.trim(),amount=Number($("f_amt").value);
+
+function billForm(ds){
+sheet("New bill",`
+<label>Name<input id="fName"></label>
+<label>Type<select id="fType"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="once">One time</option></select></label>
+<div id="fWhen"></div>
+<label>Amount<input id="fAmt" type="number" step="0.01" inputmode="decimal"></label>
+<label class="inl"><input type="checkbox" id="fEdit"> Editable amount</label>`,()=>{
+const name=$("fName").value.trim(),type=$("fType").value,amount=Number($("fAmt").value);
 if(!name||!amount)return false;
-db.bills.push({id:"b"+Date.now(),name,type:"once",date:ds,amount,editable:$("f_edit").checked});
+const b={id:"b"+Date.now(),name,type,amount,editable:$("fEdit").checked};
+if(type==="monthly")b.day=Number($("fDay").value);
+if(type==="weekly")b.day=Number($("fWd").value);
+if(type==="once"){b.date=$("fDate").value;if(!b.date)return false}
+db.bills.push(b);
 save();
 });
+if(ds){$("fType").value="once"}
+const sw=()=>{
+const t=$("fType").value;
+$("fWhen").innerHTML=t==="monthly"?`<label>Day of month<select id="fDay">${Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></label>`
+:t==="weekly"?`<label>Day of week<select id="fWd">${WD.map((w,i)=>`<option value="${i}">${w}</option>`).join("")}</select></label>`
+:`<label>Date<input type="date" id="fDate" value="${ds||today()}"></label>`;
+};
+$("fType").onchange=sw;
+sw();
 }
-function dayNoteForm(ds){
-sheet("Note: "+ds,`
-<label>Text<input id="f_text" placeholder="halimbawa: For payment kay Mama"></label>
-<label>Uri<select id="f_kind"><option value="pay">For payment (bawas sa balance)</option><option value="add">For add (dagdag sa balance)</option><option value="memo">Note lang</option></select></label>
-<label>Halaga (optional)<input id="f_amt" type="number" step="0.01" inputmode="decimal"></label>`,()=>{
-const text=$("f_text").value.trim();
+
+function noteForm(ds){
+sheet("New note",`
+<label>Text<input id="fText" placeholder="e.g. For payment to Mama"></label>
+<label>Type<select id="fKind"><option value="memo">Note only</option><option value="pay">For payment</option><option value="add">For add</option></select></label>
+<label>Amount (optional)<input id="fAmt" type="number" step="0.01" inputmode="decimal"></label>`,()=>{
+const text=$("fText").value.trim();
 if(!text)return false;
-const kind=$("f_kind").value,amount=kind==="memo"?0:Number($("f_amt").value)||0;
+const kind=$("fKind").value,amount=kind==="memo"?0:Number($("fAmt").value)||0;
 db.notes.push({id:"n"+Date.now(),date:ds,text,kind,amount});
 save();
 });
 }
 
 function billsSheet(){
-sheet("Mga Bills",db.bills.map(b=>`<div class="row"><div class="grow"><div>${esc(b.name)}</div><small>${schedTxt(b)}${b.editable?" · editable":""}</small></div><b>${peso(b.amount)}</b><button class="ghost" data-rb="${b.id}">✕</button></div>`).join("")+`<button class="btn sec" id="addB" style="margin-top:8px">+ Bagong bill</button>`,null);
-$("addB").onclick=billForm;
+sheet("Bills",db.bills.map(b=>`<div class="row"><div class="grow"><div class="name">${esc(b.name)}</div><small>${schedTxt(b)}${b.editable?" · editable":""}</small></div><b>${peso(b.amount)}</b><button class="ghost" data-rb="${b.id}">✕</button></div>`).join("")+`<button class="btn sec" id="addB" style="margin-top:8px">+ New bill</button>`,null);
+$("addB").onclick=()=>billForm(null);
 }
 
 function debtForm(){
-sheet("Bagong utang",`
-<label>Kanino / para saan<input id="f_name"></label>
-<label>Kabuuang halaga<input id="f_tot" type="number" step="0.01" inputmode="decimal"></label>
-<label>Due date (optional)<input id="f_due" type="date"></label>`,()=>{
-const name=$("f_name").value.trim(),total=Number($("f_tot").value);
+sheet("New debt",`
+<label>Who / what for<input id="fName"></label>
+<label>Total amount<input id="fTot" type="number" step="0.01" inputmode="decimal"></label>
+<label>Due date (optional)<input id="fDue" type="date"></label>`,()=>{
+const name=$("fName").value.trim(),total=Number($("fTot").value);
 if(!name||!total)return false;
-db.debts.push({id:"d"+Date.now(),name,total,due:$("f_due").value,payments:[]});
+db.debts.push({id:"d"+Date.now(),name,total,due:$("fDue").value,payments:[]});
 save();
 });
 }
@@ -377,13 +374,13 @@ save();
 function payForm(id){
 const x=db.debts.find(d=>d.id===id);
 if(!x)return;
-sheet("Bayad: "+x.name,`
-<div class="sm">Natitira: ${peso(left(x))}</div>
-<label>Halaga<input id="f_amt" type="number" step="0.01" inputmode="decimal"></label>
-<label>Petsa<input id="f_date" type="date" value="${today()}"></label>`,()=>{
-const a=Number($("f_amt").value);
+sheet("Payment: "+x.name,`
+<div class="sm">Left: ${peso(left(x))}</div>
+<label>Amount<input id="fAmt" type="number" step="0.01" inputmode="decimal"></label>
+<label>Date<input id="fDate" type="date" value="${today()}"></label>`,()=>{
+const a=Number($("fAmt").value);
 if(!a)return false;
-x.payments.push({id:"p"+Date.now(),date:$("f_date").value||today(),amount:a});
+x.payments.push({id:"p"+Date.now(),date:$("fDate").value||today(),amount:a});
 save();
 });
 }
@@ -392,11 +389,12 @@ function settingsSheet(){
 sheet("Settings",`
 <div class="sec-h">Backup</div>
 <div class="grid2"><button class="btn sec" id="expBtn">Export</button><button class="btn sec" id="impBtn">Import</button></div>
-<button class="btn danger" id="rstBtn">Burahin lahat</button>`,null);
+<div class="sec-h">Danger zone</div>
+<button class="btn danger" id="rstBtn">Delete all data</button>`,null);
 $("expBtn").onclick=exportData;
 $("impBtn").onclick=importData;
 $("rstBtn").onclick=()=>{
-if(confirm("Sigurado ka? Mabubura lahat ng data.")){
+if(confirm("Are you sure? All data will be deleted.")){
 db=structuredClone(DEF);
 save();
 closeSheet();
@@ -420,16 +418,14 @@ const f=i.files[0];
 if(!f)return;
 try{
 const j=JSON.parse(await f.text());
-const base=structuredClone(DEF);
-db=Object.assign(base,j,{settings:Object.assign(base.settings,j.settings||{})});
+db=Object.assign(structuredClone(DEF),j);
 save();
 closeSheet();
 renderAll();
-}catch(e){alert("Hindi mabasa ang file.")}
+}catch(e){alert("Could not read the file.")}
 };
 i.click();
 }
-
 
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x===b));
@@ -440,18 +436,18 @@ $("nextM").onclick=()=>{view.setMonth(view.getMonth()+1);renderCal()};
 $("billsBtn").onclick=billsSheet;
 $("setBtn").onclick=settingsSheet;
 $("addDebt").onclick=debtForm;
-$("mX").onclick=closeSheet;
-$("mCancel").onclick=closeSheet;
+$("sX").onclick=closeSheet;
+$("sCancel").onclick=closeSheet;
 
 $("dayList").addEventListener("change",e=>{
 const cb=e.target;
-if(cb.type!=="checkbox")return;
+if(cb.type!=="checkbox"||!cb.dataset.k)return;
 const k=cb.dataset.k,b=db.bills.find(x=>x.id===cb.dataset.b);
 if(!b)return;
 if(cb.checked){
 let amt=b.amount;
 if(b.editable){
-const v=prompt("Magkano ang binayad sa "+b.name+"?",b.amount);
+const v=prompt("How much was paid for "+b.name+"?",b.amount);
 if(v===null){cb.checked=false;return}
 amt=Number(v)||b.amount;
 }
@@ -462,32 +458,42 @@ renderAll();
 });
 
 document.addEventListener("click",e=>{
-const t=e.target.closest("[data-d],[data-pay],[data-del],[data-dp],[data-rb],[data-rn],[data-addday]");
+const t=e.target.closest("[data-d],[data-goto],[data-list],[data-addday],[data-rn],[data-pay],[data-del],[data-dp],[data-rb]");
 if(!t)return;
-const ds=t.dataset;
-if(ds.d){selected=ds.d;renderCal();return}
-if(ds.pay){payForm(ds.pay);return}
-if(ds.addday){addDaySheet(ds.addday);return}
-if(ds.rn){db.notes=db.notes.filter(n=>n.id!==ds.rn);save();renderAll();return}
-if(ds.del){
-if(confirm("Burahin ang utang na ito?")){
-db.debts=db.debts.filter(x=>x.id!==ds.del);
+const d=t.dataset;
+if(d.d){selected=d.d;renderCal();return}
+if(d.goto){
+closeSheet();
+selected=d.goto;
+view=parseD(d.goto);
+view.setDate(1);
+document.querySelector('[data-tab="calPane"]').click();
+renderAll();
+return;
+}
+if(d.list){listSheet(d.list);return}
+if(d.addday){addDaySheet(d.addday);return}
+if(d.rn){db.notes=db.notes.filter(n=>n.id!==d.rn);save();renderAll();return}
+if(d.pay){payForm(d.pay);return}
+if(d.del){
+if(confirm("Delete this debt?")){
+db.debts=db.debts.filter(x=>x.id!==d.del);
 save();
 renderAll();
 }
 return;
 }
-if(ds.dp){
-const[a,b]=ds.dp.split("|");
-const x=db.debts.find(d=>d.id===a);
+if(d.dp){
+const[a,b]=d.dp.split("|");
+const x=db.debts.find(z=>z.id===a);
 if(x)x.payments=x.payments.filter(p=>p.id!==b);
 save();
 renderAll();
 return;
 }
-if(ds.rb){
-if(confirm("Burahin ang bill?")){
-db.bills=db.bills.filter(b=>b.id!==ds.rb);
+if(d.rb){
+if(confirm("Delete this bill?")){
+db.bills=db.bills.filter(b=>b.id!==d.rb);
 save();
 billsSheet();
 renderAll();
@@ -495,7 +501,6 @@ renderAll();
 }
 });
 
-document.querySelectorAll(".tap").forEach(el=>el.onclick=()=>itemsSheet(el.dataset.list));
 renderAll();
 // #!/mng.ui
 </script>
