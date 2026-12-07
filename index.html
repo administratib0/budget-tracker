@@ -210,6 +210,10 @@ function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 let db=load();
 
 function billDates(b,y,m){
+const r=rawDates(b,y,m);
+return b.until?r.filter(ds=>ds<=b.until):r;
+}
+function rawDates(b,y,m){
 if(b.type==="once"){const d=parseD(b.date);return d.getFullYear()===y&&d.getMonth()===m?[b.date]:[]}
 if(b.type==="weekly"){
 const out=[],n=lastDay(y,m);
@@ -415,10 +419,12 @@ sheet("New bill",`
 <label>Type<select id="fType"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="once">One time</option></select></label>
 <div id="fWhen"></div>
 <label>Amount<input id="fAmt" class="money" inputmode="decimal" autocomplete="off"></label>
+<label>Until (optional)<input type="date" id="fUntil"></label>
 <label class="inl"><input type="checkbox" id="fEdit"> Editable amount</label>`,()=>{
 const name=$("fName").value.trim(),type=$("fType").value,amount=num($("fAmt"));
 if(!name||!amount)return false;
 const b={id:"b"+Date.now(),name,type,amount,editable:$("fEdit").checked};
+if(type!=="once"&&$("fUntil").value)b.until=$("fUntil").value;
 if(type==="monthly")b.day=Number($("fDay").value);
 if(type==="weekly")b.day=Number($("fWd").value);
 if(type==="once"){b.date=$("fDate").value;if(!b.date)return false}
@@ -450,7 +456,7 @@ save();
 }
 
 function billsSheet(){
-sheet("Recurring bills",db.bills.map(b=>`<div class="row"><div class="grow"><div class="name">${esc(b.name)}</div><small>${schedTxt(b)}${b.editable?" · editable":""}</small></div><b>${peso(b.amount)}</b><button class="ghost" data-rb="${b.id}">✕</button></div>`).join("")+`<button class="btn sec" id="addB" style="margin-top:8px">+ New bill</button>`,null);
+sheet("Recurring bills",db.bills.map(b=>`<div class="row"><div class="grow"><div class="name">${esc(b.name)}</div><small>${schedTxt(b)}${b.until?" · until "+shortDate(b.until):""}${b.editable?" · editable":""}</small></div><b>${peso(b.amount)}</b><button class="ghost" data-rb="${b.id}">✕</button></div>`).join("")+`<button class="btn sec" id="addB" style="margin-top:8px">+ New bill</button>`,null);
 $("addB").onclick=()=>billForm(null);
 }
 
