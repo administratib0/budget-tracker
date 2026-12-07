@@ -91,6 +91,12 @@ input,select{background:var(--card2);border:1px solid var(--line);color:var(--tx
 input[type=checkbox]{width:18px;height:18px;padding:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sec-h{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-top:8px;font-weight:600}
+nav{margin:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+nav button{font-size:13px;padding:11px 9px}
+nav button.on{color:var(--txt);background:linear-gradient(160deg,#1a2540,#131a26);box-shadow:inset 0 0 0 1px #24324f}
+.dhead:active,.row.tapable:active{background:var(--card2);border-radius:12px}
+.card{box-shadow:0 6px 18px rgba(0,0,0,.25)}
+main{padding-bottom:12px}
 </style>
 </head>
 <body>
@@ -114,11 +120,6 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 <small id="upCnt"></small>
 </button>
 </section>
-
-<nav>
-<button data-tab="calPane" class="on">Calendar</button>
-<button data-tab="debtPane">Debts</button>
-</nav>
 
 <main>
 <div class="pane on" id="calPane">
@@ -146,6 +147,11 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 </div>
 </div>
 </main>
+
+<nav>
+<button data-tab="calPane" class="on">Calendar</button>
+<button data-tab="debtPane">Debts</button>
+</nav>
 
 <div class="modal" id="modal">
 <div class="sheet">
@@ -336,7 +342,7 @@ return `<div class="card">
 <div style="text-align:right"><b>${peso(lf)}</b><small style="display:block">of ${peso(tot)}</small></div>
 <span class="chev">${open?"▾":"▸"}</span>
 </button>
-${open?`<div class="dbody">${entries}</div>`:""}
+${open?`<div class="dbody">${entries}<button class="btn sec" data-adddebt="${esc(gr.name)}" style="margin:8px 0 12px">+ Add debt to ${esc(gr.name)}</button></div>`:""}
 </div>`;
 }
 function renderDebts(){
@@ -460,17 +466,29 @@ sheet("Recurring bills",db.bills.map(b=>`<div class="row"><div class="grow"><div
 $("addB").onclick=()=>billForm(null);
 }
 
-function debtForm(){
-sheet("New debt",`
-<label>Name<input id="fName" autocomplete="off" autocorrect="off" placeholder="e.g. Juan"></label>
+function debtForm(name){
+const fixed=!!name;
+const names=debtGroups().map(g=>g.name);
+const nameField=fixed
+?`<label>Name<input id="fName" value="${esc(name)}" readonly></label>`
+:`<label>Name<select id="fNameSel">${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}<option value="__new">+ New name</option></select></label><label id="fNewWrap" style="display:none">New name<input id="fNewName" autocomplete="off" autocorrect="off" placeholder="e.g. Juan"></label>`;
+sheet(fixed?"Add debt · "+name:"New debt",`
+${nameField}
 <label>What for<input id="fWhat" autocomplete="off" autocorrect="off" placeholder="e.g. Phone repair"></label>
 <label>Total amount<input id="fTot" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></label>
 <label>Due date (optional)<input id="fDue" type="date"></label>`,()=>{
-const name=$("fName").value.trim(),total=num($("fTot"));
-if(!name||!total)return false;
-db.debts.push({id:"d"+Date.now(),name,what:$("fWhat").value.trim(),total,due:$("fDue").value,payments:[]});
+let nm=fixed?name:($("fNameSel").value==="__new"?$("fNewName").value.trim():$("fNameSel").value);
+const total=num($("fTot"));
+if(!nm||!total)return false;
+db.debts.push({id:"d"+Date.now(),name:nm,what:$("fWhat").value.trim(),total,due:$("fDue").value,payments:[]});
 save();
 });
+if(!fixed){
+const sw=()=>{const isNew=$("fNameSel").value==="__new";$("fNewWrap").style.display=isNew?"flex":"none"};
+$("fNameSel").onchange=sw;
+if(!names.length)$("fNameSel").value="__new";
+sw();
+}
 }
 
 function payForm(id){
@@ -563,9 +581,10 @@ renderAll();
 });
 
 document.addEventListener("click",e=>{
-const t=e.target.closest("[data-d],[data-goto],[data-list],[data-addday],[data-rn],[data-pay],[data-del],[data-dp],[data-rb],[data-amt],[data-oldpaid],[data-dtoggle]");
+const t=e.target.closest("[data-d],[data-goto],[data-list],[data-addday],[data-rn],[data-pay],[data-del],[data-dp],[data-rb],[data-amt],[data-oldpaid],[data-dtoggle],[data-adddebt]");
 if(!t)return;
 const d=t.dataset;
+if(d.adddebt){debtForm(d.adddebt);return}
 if(d.dtoggle){db.ui.dOpen[d.dtoggle]=!db.ui.dOpen[d.dtoggle];save();renderDebts();return}
 if(d.amt){amountSheet(d.amt);return}
 if(d.d){selected=d.d;renderCal();return}
