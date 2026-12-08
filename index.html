@@ -97,6 +97,19 @@ nav button.on{color:var(--txt);background:linear-gradient(160deg,#1a2540,#131a26
 .dhead:active,.row.tapable:active{background:var(--card2);border-radius:12px}
 .card{box-shadow:0 6px 18px rgba(0,0,0,.25)}
 main{padding-bottom:12px}
+.dcard{border-left:3px solid var(--acc);background:linear-gradient(160deg,#111a2e,#0c1119)}
+.dcard.paid{border-left:3px solid var(--grn);background:linear-gradient(160deg,#0d2019,#0a1310)}
+.entry{background:var(--card2);border-radius:12px;padding:4px 12px;margin:6px 0;border:1px solid var(--line)}
+.entry.pe{background:#0f2a21;border-color:#1c4a3a}
+.strike{text-decoration:line-through;color:var(--mut)}
+.pie{display:flex;gap:16px;align-items:center;padding:14px 0}
+.pie svg{width:130px;height:130px;flex:none}
+.legend{flex:1;min-width:0}
+.lg{display:flex;align-items:center;gap:8px;padding:5px 0 1px;font-size:13px}
+.lg i{width:10px;height:10px;border-radius:3px;flex:none}
+.lg b{font-variant-numeric:tabular-nums}
+.lg .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav button{font-size:12px;padding:10px 4px}
 </style>
 </head>
 <body>
@@ -146,11 +159,26 @@ main{padding-bottom:12px}
 <div id="debtDone"></div>
 </div>
 </div>
+<div class="pane" id="shopPane">
+<div class="card debtsum"><div><div class="lbl">To buy</div><div class="big" id="shopTotal" style="margin:4px 0 0;font-size:24px;font-weight:700">₱0</div></div><button class="btn inline" id="addShop">+ Item</button></div>
+<div class="sect"><span>List</span></div>
+<div class="card" id="shopList"></div>
+<div class="sect"><span>Bought · <span id="doneTotal"></span></span><button id="clearBought">Clear</button></div>
+<div class="card" id="shopDone"></div>
+</div>
+<div class="pane" id="sumPane">
+<div class="sect"><span>Bills this month</span></div>
+<div class="card" id="pieBills"></div>
+<div class="sect"><span>Debts left</span></div>
+<div class="card" id="pieDebts"></div>
+</div>
 </main>
 
 <nav>
 <button data-tab="calPane" class="on">Calendar</button>
 <button data-tab="debtPane">Debts</button>
+<button data-tab="shopPane">Shop</button>
+<button data-tab="sumPane">Summary</button>
 </nav>
 
 <div class="modal" id="modal">
@@ -180,7 +208,8 @@ amounts:{},
 debts:[],
 notes:[],
 oldOverdue:[],
-ui:{upOpen:true,dOpen:{}}
+ui:{upOpen:true,dOpen:{}},
+shop:[]
 };
 
 const $=id=>document.getElementById(id);
@@ -330,13 +359,13 @@ const open=!!db.ui.dOpen[gr.key];
 const entries=gr.entries.map(x=>{
 const paid=x.total-left(x),l=Math.max(0,left(x));
 const pays=x.payments.map(p=>`<div class="row sm"><span class="grow">${shortDate(p.date)}</span><span>${peso(p.amount)}</span><button class="ghost" data-dp="${x.id}|${p.id}">✕</button></div>`).join("");
-return `<div class="entry">
+return `<div class="entry${l>0?"":" pe"}">
 <div class="row" style="padding:10px 0 6px"><div class="grow"><div class="name">${esc(x.what||"No description")}</div><small>${x.due?"Due "+shortDate(x.due):"No due date"} · ${peso(paid)} of ${peso(x.total)} paid</small></div><b class="${l>0?"":"grn"}">${l>0?peso(l)+" left":"Paid"}</b><button class="ghost" data-del="${x.id}">✕</button></div>
 ${pays?`<div class="pays">${pays}</div>`:""}
 ${l>0?`<button class="btn sec" data-pay="${x.id}" style="margin:6px 0 10px;padding:9px">+ Payment</button>`:""}
 </div>`;
 }).join("");
-return `<div class="card">
+return `<div class="card dcard ${lf>0?"act":"paid"}">
 <button class="dhead" data-dtoggle="${esc(gr.key)}">
 <div class="grow"><div class="name">${esc(gr.name)}</div><small>${gr.entries.length} entr${gr.entries.length>1?"ies":"y"}${dues.length?" · next due "+shortDate(dues[0]):""}</small></div>
 <div style="text-align:right"><b>${peso(lf)}</b><small style="display:block">of ${peso(tot)}</small></div>
@@ -354,7 +383,56 @@ $("debtDone").innerHTML=done.map(debtGroupCard).join("");
 $("doneWrap").style.display=done.length?"block":"none";
 }
 
-function renderAll(){renderSummary();renderCal();renderDebts()}
+function renderAll(){renderSummary();renderCal();renderDebts();renderShop();renderSumPane()}
+
+const PAL=["#7b9dff","#34d399","#ffc857","#ff5c6c","#c084fc","#22d3ee","#f97316","#a3e635"];
+function pie(items){
+const tot=items.reduce((a,x)=>a+x.value,0);
+if(!tot)return '<div class="empty">No data yet.</div>';
+const cx=70,cy=70,r=66;
+let a0=-Math.PI/2,paths="";
+const cols=items.map((x,i)=>({...x,color:PAL[i%PAL.length]}));
+if(cols.length===1)paths=`<circle cx="70" cy="70" r="66" fill="${cols[0].color}"/>`;
+else cols.forEach(it=>{
+const a1=a0+it.value/tot*2*Math.PI;
+const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+const large=a1-a0>Math.PI?1:0;
+paths+=`<path d="M${cx},${cy} L${x0},${y0} A${r},${r} 0 ${large} 1 ${x1},${y1} Z" fill="${it.color}"/>`;
+a0=a1;
+});
+const legend=cols.map(it=>`<div class="lg"><i style="background:${it.color}"></i><span class="grow">${esc(it.label)}</span><b>${Math.round(it.value/tot*100)}%</b></div><small style="margin:-2px 0 4px 18px;display:block">${peso(it.value)}</small>`).join("");
+return `<div class="pie"><svg viewBox="0 0 140 140">${paths}</svg><div class="legend">${legend}</div></div>`;
+}
+function renderSumPane(){
+const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+const bm={};
+db.bills.forEach(b=>billDates(b,y,m).forEach(ds=>{bm[b.name]=(bm[b.name]||0)+amountOf(b,ds)}));
+const bills=Object.entries(bm).map(([label,value])=>({label,value})).sort((a,c)=>c.value-a.value);
+const debts=debtGroups().map(g=>({label:g.name,value:g.entries.reduce((a,x)=>a+Math.max(0,left(x)),0)})).filter(x=>x.value>0).sort((a,c)=>c.value-a.value);
+$("pieBills").innerHTML=pie(bills);
+$("pieDebts").innerHTML=pie(debts);
+}
+
+function shopRow(x){
+return `<div class="row"><label class="chk"><input type="checkbox" data-buy="${x.id}" ${x.bought?"checked":""}><span></span></label><div class="grow"><div class="name ${x.bought?"strike":""}">${esc(x.name)}</div>${x.bought&&x.boughtDate?`<small>Bought ${shortDate(x.boughtDate)}</small>`:""}</div><b>${peso(x.price)}</b><button class="ghost" data-shopdel="${x.id}">✕</button></div>`;
+}
+function renderShop(){
+const todo=db.shop.filter(x=>!x.bought),done=db.shop.filter(x=>x.bought);
+$("shopTotal").textContent=peso(todo.reduce((a,x)=>a+x.price,0));
+$("doneTotal").textContent=peso(done.reduce((a,x)=>a+x.price,0));
+$("shopList").innerHTML=todo.map(shopRow).join("")||'<div class="empty">Nothing to buy yet.</div>';
+$("shopDone").innerHTML=done.map(shopRow).join("")||'<div class="empty">No purchases yet.</div>';
+}
+function shopForm(){
+sheet("New item",`
+<label>Name<input id="fName" autocomplete="off" placeholder="e.g. Car wax"></label>
+<label>Price<input id="fPrice" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></label>`,()=>{
+const name=$("fName").value.trim(),price=num($("fPrice"));
+if(!name||!price)return false;
+db.shop.push({id:"s"+Date.now(),name,price,bought:false,boughtDate:""});
+save();
+});
+}
 
 function sheet(title,body,onOk){
 $("sTitle").textContent=title;
@@ -555,9 +633,21 @@ $("prevM").onclick=()=>{view.setMonth(view.getMonth()-1);renderCal()};
 $("nextM").onclick=()=>{view.setMonth(view.getMonth()+1);renderCal()};
 $("billsBtn").onclick=billsSheet;
 $("setBtn").onclick=settingsSheet;
-$("addDebt").onclick=debtForm;
+$("addDebt").onclick=()=>debtForm();
 $("sX").onclick=closeSheet;
 $("sCancel").onclick=closeSheet;
+$("addShop").onclick=shopForm;
+$("clearBought").onclick=()=>{if(confirm("Clear all bought items?")){db.shop=db.shop.filter(x=>!x.bought);save();renderAll()}};
+$("shopPane").addEventListener("change",e=>{
+const id=e.target.dataset.buy;
+if(!id)return;
+const x=db.shop.find(z=>z.id===id);
+if(!x)return;
+x.bought=e.target.checked;
+x.boughtDate=x.bought?today():"";
+save();
+renderAll();
+});
 $("upToggle").onclick=()=>{db.ui.upOpen=!db.ui.upOpen;save();renderSummary()};
 $("sBody").addEventListener("input",e=>{if(e.target.classList.contains("money"))cleanMoney(e.target)});
 
@@ -581,9 +671,10 @@ renderAll();
 });
 
 document.addEventListener("click",e=>{
-const t=e.target.closest("[data-d],[data-goto],[data-list],[data-addday],[data-rn],[data-pay],[data-del],[data-dp],[data-rb],[data-amt],[data-oldpaid],[data-dtoggle],[data-adddebt]");
+const t=e.target.closest("[data-d],[data-goto],[data-list],[data-addday],[data-rn],[data-pay],[data-del],[data-dp],[data-rb],[data-amt],[data-oldpaid],[data-dtoggle],[data-adddebt],[data-shopdel]");
 if(!t)return;
 const d=t.dataset;
+if(d.shopdel){db.shop=db.shop.filter(x=>x.id!==d.shopdel);save();renderAll();return}
 if(d.adddebt){debtForm(d.adddebt);return}
 if(d.dtoggle){db.ui.dOpen[d.dtoggle]=!db.ui.dOpen[d.dtoggle];save();renderDebts();return}
 if(d.amt){amountSheet(d.amt);return}
